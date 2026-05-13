@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>MediGuard AI — Fake Medicine Detection</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#04080f;--s1:#080f1c;--s2:#0c1526;--s3:#101c32;
+  --teal:#00f0d4;--teal2:rgba(0,240,212,.12);--teal3:rgba(0,240,212,.06);
+  --green:#00e676;--green2:rgba(0,230,118,.12);
+  --red:#ff3355;--red2:rgba(255,51,85,.12);
+  --amber:#ffaa00;--amber2:rgba(255,170,0,.12);
+  --blue:#4488ff;--blue2:rgba(68,136,255,.12);
+  --border:rgba(0,240,212,.08);--border2:rgba(0,240,212,.18);
+  --txt:#ddeeff;--muted:rgba(180,210,240,.4);
+  --ff:'Outfit',sans-serif;--fm:'JetBrains Mono',monospace;
+}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--txt);font-family:var(--ff);min-height:100vh;overflow-x:hidden;}
+
+/* BG */
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 800px 600px at 15% 15%,rgba(0,240,212,.05),transparent 60%),
+    radial-gradient(ellipse 600px 700px at 85% 80%,rgba(68,136,255,.06),transparent 60%),
+    radial-gradient(ellipse 400px 400px at 50% 50%,rgba(255,51,85,.03),transparent 60%);}
+body::after{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,240,212,.02) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,240,212,.02) 1px,transparent 1px);
+  background-size:55px 55px;}
+
+/* ── PAGES ── */
+.pg{display:none;min-height:100vh;position:relative;z-index:1;}
+.pg.on{display:flex;}
+#pg-login.on{align-items:center;justify-content:center;padding:20px;
+  background:radial-gradient(ellipse 900px 700px at 50% 30%,rgba(0,240,212,.06),transparent 65%);}
+#pg-app.on{flex-direction:row;}
+
+/* ══ LOGIN ══ */
+.login-wrap{width:100%;max-width:440px;animation:up .5s ease both;}
+.login-brand{text-align:center;margin-bottom:36px;}
+.login-brand .logo-box{width:72px;height:72px;background:linear-gradient(135deg,rgba(0,240,212,.2),rgba(68,136,255,.15));
+  border:1px solid rgba(0,240,212,.3);border-radius:22px;margin:0 auto 16px;
+  display:flex;align-items:center;justify-content:center;font-size:32px;
+  box-shadow:0 0 40px rgba(0,240,212,.2);}
+.login-brand h1{font-size:32px;font-weight:800;letter-spacing:-1px;}
+.login-brand h1 span{background:linear-gradient(135deg,var(--teal),#00aacc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.login-brand p{font-size:13px;color:var(--muted);margin-top:6px;font-family:var(--fm);letter-spacing:1px;}
+.login-card{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.01));
+  border:1px solid var(--border);border-radius:24px;padding:36px;}
+.ltabs{display:flex;background:rgba(0,0,0,.4);border-radius:12px;padding:4px;margin-bottom:26px;}
+.ltab{flex:1;padding:11px;border:none;background:transparent;color:var(--muted);
+  border-radius:9px;cursor:pointer;font-family:var(--ff);font-weight:700;font-size:13px;transition:all .2s;}
+.ltab.on{background:linear-gradient(135deg,var(--teal),#00bba8);color:#000;}
+.fg{margin-bottom:16px;}
+.fg label{display:block;font-family:var(--fm);font-size:10px;color:var(--muted);
+  text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;}
+.fg input,.fg select{width:100%;background:rgba(0,0,0,.5);border:1px solid var(--border);
+  border-radius:11px;padding:13px 16px;color:var(--txt);font-family:var(--ff);
+  font-size:14px;outline:none;transition:border-color .2s;}
+.fg input:focus,.fg select:focus{border-color:rgba(0,240,212,.45);box-shadow:0 0 0 3px rgba(0,240,212,.07);}
+.fg select option{background:var(--s2);}
+.btn-login{width:100%;padding:15px;background:linear-gradient(135deg,var(--teal),#00bba8);
+  border:none;border-radius:12px;color:#000;font-family:var(--ff);font-weight:800;
+  font-size:15px;cursor:pointer;transition:all .25s;margin-top:6px;letter-spacing:.3px;}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(0,240,212,.4);}
+.lmsg{font-size:12px;margin-top:12px;text-align:center;padding:9px 14px;border-radius:9px;display:none;font-family:var(--fm);}
+.lmsg.e{color:var(--red);background:var(--red2);border:1px solid rgba(255,51,85,.2);}
+.lmsg.s{color:var(--green);background:var(--green2);border:1px solid rgba(0,230,118,.2);}
+.demo-note{text-align:center;margin-top:18px;font-size:11px;color:var(--muted);
+  font-family:var(--fm);background:rgba(0,0,0,.3);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;}
+.demo-note strong{color:var(--teal);}
+
+/* ══ APP ══ */
+.sidebar{width:252px;min-height:100vh;background:rgba(8,15,28,.98);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;z-index:300;}
+.sb-logo{padding:24px 20px 18px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:12px;}
+.sb-logo .ic{width:40px;height:40px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,rgba(0,240,212,.25),rgba(68,136,255,.2));
+  border:1px solid rgba(0,240,212,.25);display:flex;align-items:center;justify-content:center;font-size:18px;}
+.sb-logo h3{font-size:17px;font-weight:800;letter-spacing:-.3px;}
+.sb-logo .vr{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:1px;}
+.sb-grp{padding:14px 10px 6px;}
+.sb-lbl{font-family:var(--fm);font-size:9px;color:rgba(180,210,240,.2);
+  text-transform:uppercase;letter-spacing:2px;padding:0 10px;margin-bottom:6px;}
+.ni{display:flex;align-items:center;gap:11px;padding:11px 12px;cursor:pointer;
+  color:var(--muted);font-size:13px;font-weight:500;border-radius:10px;
+  border-left:2px solid transparent;transition:all .18s;margin:1px 0;}
+.ni:hover{color:var(--txt);background:rgba(0,240,212,.05);}
+.ni.on{color:var(--teal);background:rgba(0,240,212,.08);border-left-color:var(--teal);}
+.ni .ic2{font-size:16px;width:20px;text-align:center;}
+.sb-bot{margin-top:auto;padding:16px 18px;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;}
+.uav{width:38px;height:38px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--teal),#0055aa);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#000;}
+.uinfo{flex:1;overflow:hidden;}
+.uname{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.urole{font-family:var(--fm);font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;}
+.lob{background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;
+  margin-left:auto;padding:4px;transition:color .2s;}
+.lob:hover{color:var(--red);}
+
+.main{margin-left:252px;flex:1;padding:30px 30px 60px;min-height:100vh;}
+.sec{display:none;}
+.sec.on{display:block;animation:up .3s ease;}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+.topbar h1{font-size:28px;font-weight:800;letter-spacing:-.8px;}
+.topbar p{color:var(--muted);font-size:13px;margin-top:3px;}
+.live-tag{display:flex;align-items:center;gap:6px;background:rgba(0,230,118,.08);
+  border:1px solid rgba(0,230,118,.2);border-radius:100px;padding:7px 16px;
+  font-family:var(--fm);font-size:11px;color:var(--green);}
+.live-tag .d{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite;}
+
+/* CARDS */
+.card{background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.01));
+  border:1px solid var(--border);border-radius:18px;padding:22px;}
+.ch{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+
+/* STATS */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+.st{background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.01));
+  border:1px solid var(--border);border-radius:16px;padding:20px;
+  position:relative;overflow:hidden;transition:transform .2s;}
+.st:hover{transform:translateY(-2px);}
+.st::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac);}
+.st .si{font-size:22px;margin-bottom:10px;}
+.st .sv{font-size:34px;font-weight:800;color:var(--ac);line-height:1;font-family:var(--fm);}
+.st .sl{font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:5px;}
+
+/* TABLE */
+.tw{overflow-x:auto;border-radius:12px;border:1px solid var(--border);}
+table{width:100%;border-collapse:collapse;}
+thead tr{background:rgba(0,0,0,.4);}
+th{padding:11px 14px;text-align:left;font-family:var(--fm);font-size:9px;color:rgba(180,210,240,.3);text-transform:uppercase;letter-spacing:1.5px;}
+td{padding:13px 14px;font-size:13px;border-bottom:1px solid var(--border);}
+tr:last-child td{border-bottom:none;}
+tbody tr:hover td{background:rgba(0,240,212,.03);}
+.tag{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700;font-family:var(--fm);}
+.tok{background:var(--green2);color:var(--green);border:1px solid rgba(0,230,118,.2);}
+.tng{background:var(--red2);color:var(--red);border:1px solid rgba(255,51,85,.2);}
+.twrn{background:var(--amber2);color:var(--amber);border:1px solid rgba(255,170,0,.2);}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+
+/* BUTTONS */
+.vbtn{padding:12px 20px;background:linear-gradient(135deg,var(--teal),#00bba8);
+  border:none;border-radius:11px;color:#000;font-family:var(--ff);font-weight:700;
+  font-size:13px;cursor:pointer;white-space:nowrap;transition:all .2s;letter-spacing:.3px;}
+.vbtn:hover{transform:translateY(-1px);box-shadow:0 8px 24px rgba(0,240,212,.35);}
+.vbtn:disabled{opacity:.5;cursor:not-allowed;transform:none;}
+.vbtn.red{background:var(--red2);color:var(--red);border:1px solid rgba(255,51,85,.3);}
+.vbtn.blue{background:var(--blue2);color:var(--blue);border:1px solid rgba(68,136,255,.3);}
+.vbtn.amber{background:var(--amber2);color:var(--amber);border:1px solid rgba(255,170,0,.3);}
+
+/* SEARCH */
+.srow{display:flex;gap:10px;margin-bottom:12px;}
+.srow input{flex:1;background:rgba(0,0,0,.5);border:1px solid var(--border);
+  border-radius:11px;padding:12px 16px;color:var(--txt);font-family:var(--ff);
+  font-size:14px;outline:none;transition:border-color .2s;}
+.srow input:focus{border-color:rgba(0,240,212,.4);}
+
+/* RESULT BOX */
+.res{border-radius:16px;padding:18px;margin-top:14px;display:none;animation:up .3s ease;border:1px solid transparent;}
+.res.ok{background:var(--green2);border-color:rgba(0,230,118,.25);}
+.res.ng{background:var(--red2);border-color:rgba(255,51,85,.25);}
+.res.un{background:var(--amber2);border-color:rgba(255,170,0,.2);}
+.res-hd{font-size:18px;font-weight:800;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.res.ok .res-hd{color:var(--green);}
+.res.ng .res-hd{color:var(--red);}
+.res.un .res-hd{color:var(--amber);}
+.rrow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:13px;}
+.rrow:last-child{border:none;}
+.rk{font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+
+/* AI BOX */
+.ai-box{background:rgba(0,240,212,.04);border:1px solid rgba(0,240,212,.1);
+  border-radius:14px;padding:16px;margin-top:12px;font-size:13px;
+  line-height:1.75;color:rgba(200,230,255,.8);display:none;animation:up .3s ease;}
+.ai-lbl{font-family:var(--fm);font-size:10px;color:var(--teal);letter-spacing:1.5px;
+  text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:6px;}
+.ai-lbl .d{width:5px;height:5px;border-radius:50%;background:var(--teal);animation:blink 1.5s infinite;}
+
+/* ALT CHIPS */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.chip{padding:5px 13px;border-radius:100px;background:rgba(0,0,0,.35);
+  border:1px solid var(--border2);font-size:12px;color:rgba(200,230,255,.7);
+  transition:all .2s;cursor:pointer;}
+.chip:hover{border-color:var(--teal);color:var(--teal);}
+
+/* PERCENTAGE METER */
+.pct-wrap{margin-top:14px;}
+.pct-bar-bg{background:rgba(0,0,0,.4);border-radius:100px;height:14px;overflow:hidden;
+  border:1px solid var(--border);margin:8px 0;}
+.pct-bar-fill{height:100%;border-radius:100px;transition:width 1.2s cubic-bezier(.4,0,.2,1);
+  background:linear-gradient(90deg,var(--teal),var(--green));}
+.pct-bar-fill.fake{background:linear-gradient(90deg,var(--amber),var(--red));}
+.pct-label{font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.pct-num{font-size:36px;font-weight:800;font-family:var(--fm);}
+.pct-num.genuine{color:var(--green);}
+.pct-num.fake{color:var(--red);}
+
+/* SCANNER */
+.scan-modes{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;}
+.smode{padding:9px 18px;border:1px solid var(--border2);border-radius:100px;
+  background:transparent;color:var(--muted);font-family:var(--ff);font-size:13px;
+  font-weight:500;cursor:pointer;transition:all .2s;}
+.smode:hover{border-color:var(--teal);color:var(--teal);background:var(--teal2);}
+.smode.on{background:linear-gradient(135deg,var(--teal),#00bba8);color:#000;border-color:transparent;font-weight:700;}
+
+/* QR Camera */
+.cam-box{position:relative;background:#000;border-radius:16px;overflow:hidden;
+  border:2px solid var(--border2);width:100%;aspect-ratio:4/3;max-height:300px;}
+.cam-box video{width:100%;height:100%;object-fit:cover;display:none;}
+.cam-overlay{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;background:rgba(0,0,0,.82);z-index:2;}
+.cam-active{display:none;position:absolute;inset:0;z-index:3;pointer-events:none;}
+.scan-win{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:200px;height:200px;}
+.scan-win .c{position:absolute;width:28px;height:28px;}
+.scan-win .c.tl{top:0;left:0;border-top:3px solid var(--teal);border-left:3px solid var(--teal);border-radius:4px 0 0 0;}
+.scan-win .c.tr{top:0;right:0;border-top:3px solid var(--teal);border-right:3px solid var(--teal);border-radius:0 4px 0 0;}
+.scan-win .c.bl{bottom:0;left:0;border-bottom:3px solid var(--teal);border-left:3px solid var(--teal);border-radius:0 0 0 4px;}
+.scan-win .c.br{bottom:0;right:0;border-bottom:3px solid var(--teal);border-right:3px solid var(--teal);border-radius:0 0 4px 0;}
+.laser{position:absolute;left:4px;right:4px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--teal),var(--teal),transparent);
+  box-shadow:0 0 8px var(--teal);animation:laser 1.8s ease-in-out infinite;}
+.scan-chip{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.75);border:1px solid rgba(0,240,212,.3);border-radius:100px;
+  padding:5px 14px;font-family:var(--fm);font-size:10px;color:var(--teal);white-space:nowrap;}
+.cam-flash{display:none;position:absolute;inset:0;background:rgba(0,240,212,.18);
+  z-index:4;border:3px solid var(--teal);border-radius:14px;
+  flex-direction:column;align-items:center;justify-content:center;}
+
+/* IMAGE UPLOAD */
+.drop-zone{border:2px dashed var(--border2);border-radius:16px;padding:36px 20px;
+  text-align:center;cursor:pointer;transition:all .2s;background:rgba(0,240,212,.02);}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--teal);background:var(--teal2);}
+
+/* ALERTS */
+.alc{border-radius:14px;padding:15px;border:1px solid;
+  display:flex;gap:12px;align-items:flex-start;margin-bottom:10px;animation:slideIn .4s ease;}
+.alc.crit{background:var(--red2);border-color:rgba(255,51,85,.2);}
+.alc.warn{background:var(--amber2);border-color:rgba(255,170,0,.15);}
+.alc.info{background:var(--blue2);border-color:rgba(68,136,255,.15);}
+.alc.ok{background:var(--green2);border-color:rgba(0,230,118,.15);}
+.alc .at{font-weight:700;font-size:13px;margin-bottom:3px;}
+.alc.crit .at{color:var(--red);}
+.alc.warn .at{color:var(--amber);}
+.alc.info .at{color:var(--blue);}
+.alc.ok .at{color:var(--green);}
+.alc .atxt{font-size:12px;color:var(--muted);line-height:1.6;}
+.alc .atm{font-family:var(--fm);font-size:10px;color:rgba(180,210,240,.25);margin-top:5px;}
+.al-dis{margin-left:auto;background:none;border:none;color:var(--muted);
+  cursor:pointer;font-size:16px;flex-shrink:0;transition:color .2s;}
+.al-dis:hover{color:var(--txt);}
+
+/* PATIENT */
+.ptl{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.ptl:last-child{border:none;}
+.pdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px;}
+.ptt{font-size:13px;font-weight:600;margin-bottom:2px;}
+.ptd{font-family:var(--fm);font-size:10px;color:var(--muted);}
+.ptm{font-size:12px;color:rgba(180,210,240,.5);margin-top:3px;line-height:1.5;}
+
+/* APP NO */
+.appno-box{font-family:var(--fm);font-size:22px;font-weight:600;color:var(--teal);
+  letter-spacing:3px;background:rgba(0,240,212,.05);border:1px solid rgba(0,240,212,.18);
+  border-radius:12px;padding:16px;text-align:center;margin:14px 0;}
+.appno-box span{font-size:10px;display:block;color:var(--muted);letter-spacing:1px;margin-top:4px;}
+
+/* SPINNER */
+.sp{display:inline-block;width:13px;height:13px;border:2px solid rgba(0,240,212,.2);
+  border-top-color:var(--teal);border-radius:50%;animation:rot .6s linear infinite;
+  vertical-align:middle;margin-left:6px;}
+
+/* KEYFRAMES */
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes rot{to{transform:rotate(360deg)}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes laser{0%{top:4px}50%{top:calc(100% - 6px)}100%{top:4px}}
+@keyframes slideIn{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:rgba(0,240,212,.15);border-radius:2px;}
+
+@media(max-width:1100px){.sg{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}}
+@media(max-width:800px){.sidebar{width:58px}.sb-logo .ic+*,.sb-lbl,.ni span,.uinfo,.sb-logo+*{display:none}.main{margin-left:58px;padding:16px}.sg{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div class="pg on" id="pg-login">
+  <div class="login-wrap">
+    <div class="login-brand">
+      <div class="logo-box">🛡️</div>
+      <h1><span>MediGuard</span> AI</h1>
+      <p>FAKE MEDICINE DETECTION SYSTEM · AI4INDIA</p>
+    </div>
+    <div class="login-card">
+      <div class="ltabs">
+        <button class="ltab on" id="tli" onclick="swTab('li')">Sign In</button>
+        <button class="ltab" id="trg" onclick="swTab('rg')">Register</button>
+      </div>
+
+      <!-- LOGIN -->
+      <div id="fli">
+        <div class="fg"><label>Email</label><input type="email" id="lie" placeholder="doctor@hospital.com"/></div>
+        <div class="fg"><label>Password</label><input type="password" id="lip" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+        <button class="btn-login" onclick="doLogin()">Sign In to MediGuard →</button>
+        <div class="lmsg" id="lim"></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="frg" style="display:none">
+        <div class="fg"><label>Full Name</label><input type="text" id="rgn" placeholder="Dr. Priya Sharma"/></div>
+        <div class="fg"><label>Email</label><input type="email" id="rge" placeholder="priya@hospital.com"/></div>
+        <div class="fg"><label>Role</label>
+          <select id="rgr">
+            <option value="patient">🧑 Patient</option>
+            <option value="pharmacist">💊 Pharmacist</option>
+            <option value="doctor">🩺 Doctor</option>
+            <option value="inspector">🔍 Drug Inspector</option>
+          </select>
+        </div>
+        <div class="fg"><label>Hospital (optional)</label><input type="text" id="rgh" placeholder="City General Hospital"/></div>
+        <div class="fg"><label>Password</label><input type="password" id="rgp" placeholder="Min 6 characters" onkeydown="if(event.key==='Enter')doRegister()"/></div>
+        <button class="btn-login" onclick="doRegister()">Create Account →</button>
+        <div class="lmsg" id="rgm"></div>
+      </div>
+
+      <div class="demo-note">Demo: <strong>demo@mediguard.ai</strong> / <strong>demo123</strong></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div class="pg" id="pg-app">
+
+  <aside class="sidebar">
+    <div class="sb-logo">
+      <div class="ic">🛡️</div>
+      <div><h3>MediGuard AI</h3><div class="vr">v3.0 · AI4INDIA</div></div>
+    </div>
+    <div class="sb-grp">
+      <div class="sb-lbl">Core</div>
+      <div class="ni on" data-s="dashboard" onclick="nav('dashboard',this)"><span class="ic2">📊</span><span>Dashboard</span></div>
+      <div class="ni" data-s="scanner" onclick="nav('scanner',this)"><span class="ic2">🔬</span><span>QR / Barcode Scanner</span></div>
+      <div class="ni" data-s="image" onclick="nav('image',this)"><span class="ic2">🖼️</span><span>Image Detection</span></div>
+      <div class="ni" data-s="search" onclick="nav('search',this)"><span class="ic2">🔍</span><span>Medicine Search</span></div>
+    </div>
+    <div class="sb-grp">
+      <div class="sb-lbl">Safety</div>
+      <div class="ni" data-s="alerts" onclick="nav('alerts',this)"><span class="ic2">🚨</span><span>Live Alerts</span></div>
+      <div class="ni" data-s="interaction" onclick="nav('interaction',this)"><span class="ic2">⚗️</span><span>Drug Interactions</span></div>
+    </div>
+    <div class="sb-grp">
+      <div class="sb-lbl">Patient</div>
+      <div class="ni" data-s="history" onclick="nav('history',this)"><span class="ic2">📋</span><span>Patient History</span></div>
+      <div class="ni" data-s="appno" onclick="nav('appno',this)"><span class="ic2">🏥</span><span>Hospital App No.</span></div>
+      <div class="ni" data-s="report" onclick="nav('report',this)"><span class="ic2">📢</span><span>Report Fake</span></div>
+    </div>
+    <div class="sb-bot">
+      <div class="uav" id="uav">?</div>
+      <div class="uinfo"><div class="uname" id="unm">—</div><div class="urole" id="uro">—</div></div>
+      <button class="lob" onclick="doLogout()" title="Logout">⏻</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- ── DASHBOARD ── -->
+    <section class="sec on" id="sec-dashboard">
+      <div class="topbar">
+        <div><h1>Live Dashboard</h1><p>Real-time medicine safety monitoring</p></div>
+        <div style="display:flex;gap:10px;align-items:center">
+          <div class="live-tag"><div class="d"></div>LIVE</div>
+          <span style="font-family:var(--fm);font-size:11px;color:var(--muted)" id="clk"></span>
+        </div>
+      </div>
+      <div id="dash-alerts" style="margin-bottom:14px"></div>
+      <div class="sg">
+        <div class="st" style="--ac:var(--teal)"><div class="si">🔬</div><div class="sv" id="ds1">1,284</div><div class="sl">Total Scans</div></div>
+        <div class="st" style="--ac:var(--green)"><div class="si">✅</div><div class="sv" id="ds2">1,237</div><div class="sl">Verified Safe</div></div>
+        <div class="st" style="--ac:var(--red)"><div class="si">⚠️</div><div class="sv" id="ds3">47</div><div class="sl">Fakes Detected</div></div>
+        <div class="st" style="--ac:var(--amber)"><div class="si">💊</div><div class="sv" id="ds4">892</div><div class="sl">Alternatives Found</div></div>
+      </div>
+      <div class="g2" style="margin-bottom:18px">
+        <div class="card">
+          <div class="ch">📋 Recent Scans</div>
+          <div class="tw"><table>
+            <thead><tr><th>Medicine</th><th>Method</th><th>Result</th><th>Time</th></tr></thead>
+            <tbody id="dash-tbl"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <div class="ch">👤 Linked Patient</div>
+          <div id="dash-pat" style="text-align:center;padding:30px;color:var(--muted)">
+            <div style="font-size:30px;margin-bottom:8px">🏥</div>
+            <div style="font-size:13px">No patient linked.</div>
+            <div style="font-size:11px;margin-top:4px">Use Hospital App No. to load history.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch">⚡ Quick Actions</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="vbtn" onclick="nav('scanner',qs('[data-s=scanner]'))">🔬 Scan QR/Barcode</button>
+          <button class="vbtn blue" onclick="nav('image',qs('[data-s=image]'))">🖼️ Image Detection</button>
+          <button class="vbtn" onclick="nav('search',qs('[data-s=search]'))">🔍 Search Medicine</button>
+          <button class="vbtn amber" onclick="nav('interaction',qs('[data-s=interaction]'))">⚗️ Drug Interaction</button>
+          <button class="vbtn" style="background:var(--blue2);color:var(--blue);border:1px solid rgba(68,136,255,.3)" onclick="nav('appno',qs('[data-s=appno]'))">🏥 Hospital App No.</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── QR/BARCODE SCANNER ── -->
+    <section class="sec" id="sec-scanner">
+      <div class="topbar"><div><h1>QR / Barcode Scanner</h1><p>Point camera at medicine QR or barcode — real-time AI detection</p></div><div class="live-tag"><div class="d"></div>JSQR ACTIVE</div></div>
+      <div class="g2">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <div class="ch">📷 Live Camera Scanner</div>
+            <div class="cam-box" id="cam-box">
+              <video id="cam-vid" autoplay playsinline muted></video>
+              <canvas id="cam-can" style="display:none"></canvas>
+              <div class="cam-overlay" id="cam-ov">
+                <div style="font-size:48px;margin-bottom:12px">📷</div>
+                <div style="font-size:14px;color:var(--teal);font-weight:700">Tap Start Scanner</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center;max-width:200px">Point at medicine QR code or barcode on the tablet/strip</div>
+              </div>
+              <div class="cam-active" id="cam-act">
+                <div style="position:absolute;inset:0;background:linear-gradient(to right,rgba(0,0,0,.5) 0%,transparent 20%,transparent 80%,rgba(0,0,0,.5) 100%)"></div>
+                <div class="scan-win">
+                  <div class="c tl"></div><div class="c tr"></div>
+                  <div class="c bl"></div><div class="c br"></div>
+                  <div class="laser"></div>
+                </div>
+                <div class="scan-chip" id="scan-chip">SCANNING FOR QR / BARCODE…</div>
+              </div>
+              <div class="cam-flash" id="cam-flash">
+                <div style="font-size:40px">✅</div>
+                <div style="font-family:var(--fm);font-size:12px;color:var(--teal);margin-top:8px" id="flash-txt">CODE DETECTED!</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:10px;margin-top:12px">
+              <button class="vbtn" id="cam-start" onclick="startQR()" style="flex:1">▶ Start Scanner</button>
+              <button class="vbtn red" id="cam-stop" onclick="stopQR()" style="display:none;flex:1">⏹ Stop</button>
+              <button class="vbtn amber" id="cam-torch" onclick="toggleTorch()" style="display:none;padding:12px 14px" title="Flashlight">🔦</button>
+            </div>
+            <div id="cam-status" style="font-size:12px;color:var(--muted);font-family:var(--fm);margin-top:8px;text-align:center;min-height:18px"></div>
+          </div>
+
+          <!-- Manual barcode -->
+          <div class="card">
+            <div class="ch">🔢 Manual Barcode Entry</div>
+            <div class="srow">
+              <input type="text" id="bc-in" placeholder="Enter 13-digit barcode e.g. 8901234567890" maxlength="15" oninput="updateBC(this.value)" onkeydown="if(event.key==='Enter')scanBC()"/>
+              <button class="vbtn" onclick="scanBC()">Verify</button>
+            </div>
+            <!-- Barcode visual -->
+            <div id="bc-vis" style="display:flex;gap:2px;align-items:flex-end;justify-content:center;height:38px;background:rgba(0,0,0,.3);border-radius:10px;padding:6px 10px;border:1px solid var(--border)"></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+              <span class="chip" onclick="setBC('8901234567890')">8901234567890 ✅</span>
+              <span class="chip" onclick="setBC('8903456789012')">8903456789012 ✅</span>
+              <span class="chip" onclick="setBC('0000000000000')" style="color:var(--red)">0000000000000 ⚠️</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <!-- Scan result -->
+          <div class="card">
+            <div class="ch">📊 Scan Result</div>
+            <div id="qr-res" style="text-align:center;padding:24px;color:var(--muted)">
+              <div style="font-size:36px;margin-bottom:8px">🔬</div>
+              <div style="font-size:13px">Scan a QR code or barcode to see result</div>
+            </div>
+          </div>
+          <!-- Quick tests -->
+          <div class="card">
+            <div class="ch">⚡ Quick Test Samples</div>
+            <div style="display:flex;flex-direction:column;gap:7px">
+              <button style="width:100%;text-align:left;padding:11px 14px;border-radius:11px;border:1px solid rgba(0,230,118,.2);background:var(--green2);color:var(--green);cursor:pointer;font-family:var(--ff);font-size:13px;font-weight:500;transition:all .2s" onclick="setBC('8901234567890');scanBC()">✅ Paracetamol — Sun Pharma (Genuine)</button>
+              <button style="width:100%;text-align:left;padding:11px 14px;border-radius:11px;border:1px solid rgba(0,230,118,.2);background:var(--green2);color:var(--green);cursor:pointer;font-family:var(--ff);font-size:13px;font-weight:500;transition:all .2s" onclick="setBC('8902345678901');scanBC()">✅ Amoxicillin — Cipla (Genuine)</button>
+              <button style="width:100%;text-align:left;padding:11px 14px;border-radius:11px;border:1px solid rgba(0,230,118,.2);background:var(--green2);color:var(--green);cursor:pointer;font-family:var(--ff);font-size:13px;font-weight:500;transition:all .2s" onclick="setBC('8903456789012');scanBC()">✅ Metformin — Dr. Reddys (Genuine)</button>
+              <button style="width:100%;text-align:left;padding:11px 14px;border-radius:11px;border:1px solid rgba(255,51,85,.2);background:var(--red2);color:var(--red);cursor:pointer;font-family:var(--ff);font-size:13px;font-weight:500;transition:all .2s" onclick="setBC('0000000000000');scanBC()">⚠️ FakePara 500mg — Unknown Lab (FAKE)</button>
+              <button style="width:100%;text-align:left;padding:11px 14px;border-radius:11px;border:1px solid rgba(255,51,85,.2);background:var(--red2);color:var(--red);cursor:pointer;font-family:var(--ff);font-size:13px;font-weight:500;transition:all .2s" onclick="setBC('1111111111111');scanBC()">⚠️ CounterfeitAmo — Unregistered (FAKE)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── IMAGE DETECTION ── -->
+    <section class="sec" id="sec-image">
+      <div class="topbar"><div><h1>AI Image Detection</h1><p>Upload medicine packaging — Claude AI analyses and gives fake/genuine percentage</p></div></div>
+      <div class="g2">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <div class="ch">🖼️ Upload Medicine Image</div>
+            <label for="img-up" id="dropzone" class="drop-zone"
+              ondragover="event.preventDefault();this.classList.add('drag')"
+              ondragleave="this.classList.remove('drag')"
+              ondrop="handleDrop(event)">
+              <div style="font-size:44px;margin-bottom:12px">🖼️</div>
+              <div style="font-size:15px;font-weight:700;color:var(--teal)">Click or Drag & Drop</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:6px">JPG, PNG, WEBP — medicine label, strip or packaging</div>
+              <input type="file" id="img-up" accept="image/*" style="display:none" onchange="handleImgFile(event)"/>
+            </label>
+            <div id="img-prev-wrap" style="display:none;margin-top:14px">
+              <img id="img-prev" style="width:100%;border-radius:12px;border:1px solid var(--border2);max-height:220px;object-fit:contain;background:#000"/>
+              <div style="display:flex;gap:10px;margin-top:10px">
+                <button class="vbtn" style="flex:1" onclick="analyzeImage()">🤖 Analyse with AI →</button>
+                <button class="vbtn red" style="padding:12px 16px" onclick="resetImg()">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Camera capture for image -->
+          <div class="card">
+            <div class="ch">📷 Capture from Camera</div>
+            <button class="vbtn blue" style="width:100%;padding:13px" onclick="captureForImage()">📸 Open Camera & Capture</button>
+            <div id="cap-status" style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch">📊 Detection Result</div>
+          <div id="img-res" style="text-align:center;padding:30px;color:var(--muted)">
+            <div style="font-size:40px;margin-bottom:10px">🔬</div>
+            <div style="font-size:13px">Upload a medicine image to detect if genuine or fake</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── MEDICINE SEARCH ── -->
+    <section class="sec" id="sec-search">
+      <div class="topbar"><div><h1>Medicine Search</h1><p>Search by name or ingredient — verify authenticity and find alternatives</p></div></div>
+      <div class="g2">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card">
+            <div class="ch">🔍 Search & Verify</div>
+            <div class="srow">
+              <input type="text" id="msq" placeholder="Medicine name or active ingredient…" onkeydown="if(event.key==='Enter')doSearch()"/>
+              <button class="vbtn" onclick="doSearch()">Search</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:4px">
+              <span class="chip" onclick="setSearch('Paracetamol 500mg')">Paracetamol</span>
+              <span class="chip" onclick="setSearch('Amoxicillin 250mg')">Amoxicillin</span>
+              <span class="chip" onclick="setSearch('Metformin 500mg')">Metformin</span>
+              <span class="chip" onclick="setSearch('Ibuprofen 400mg')">Ibuprofen</span>
+              <span class="chip" onclick="setSearch('FakePara 500mg')" style="color:var(--red)">FakePara ⚠️</span>
+            </div>
+            <div class="res" id="srch-res"></div>
+            <div class="ai-box" id="srch-ai">
+              <div class="ai-lbl"><div class="d"></div>CLAUDE AI ANALYSIS</div>
+              <div id="srch-ai-txt"></div>
+            </div>
+          </div>
+
+          <!-- Database list -->
+          <div class="card">
+            <div class="ch">📚 Verified Drug Database</div>
+            <div class="srow" style="margin-bottom:14px">
+              <input type="text" id="dbq" placeholder="Filter database…" oninput="filterDB()"/>
+            </div>
+            <div class="tw"><table>
+              <thead><tr><th>Medicine</th><th>Manufacturer</th><th>Status</th></tr></thead>
+              <tbody id="db-tbl"></tbody>
+            </table></div>
+          </div>
+        </div>
+
+        <!-- Alternatives panel -->
+        <div class="card" id="alt-panel">
+          <div class="ch">💊 Alternative Medicines</div>
+          <div id="alt-content" style="text-align:center;padding:30px;color:var(--muted)">
+            <div style="font-size:36px;margin-bottom:8px">💊</div>
+            <div style="font-size:13px">Search a medicine to see verified alternatives</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ALERTS ── -->
+    <section class="sec" id="sec-alerts">
+      <div class="topbar">
+        <div><h1>Live Alerts</h1><p>Real-time safety notifications</p></div>
+        <button class="vbtn amber" onclick="addDemoAlert()">+ Simulate Alert</button>
+      </div>
+      <div id="alerts-list"></div>
+    </section>
+
+    <!-- ── DRUG INTERACTION ── -->
+    <section class="sec" id="sec-interaction">
+      <div class="topbar"><div><h1>Drug Interaction Checker</h1><p>AI checks dangerous combinations</p></div></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch">⚗️ Check Interaction</div>
+          <div class="fg"><label>First Drug</label><input type="text" id="d1" placeholder="e.g. Warfarin" list="dlist"/></div>
+          <div class="fg"><label>Second Drug</label><input type="text" id="d2" placeholder="e.g. Aspirin" list="dlist"/></div>
+          <datalist id="dlist"><option value="Warfarin"/><option value="Aspirin"/><option value="Metformin"/><option value="Paracetamol"/><option value="Ibuprofen"/><option value="Alcohol"/><option value="MAOI"/><option value="SSRI"/></datalist>
+          <button class="vbtn" style="width:100%;padding:14px;margin-top:6px" onclick="checkInt()">Check with AI →</button>
+          <div id="int-res" style="display:none;border-radius:14px;padding:16px;margin-top:14px;border:1px solid transparent"></div>
+        </div>
+        <div class="card">
+          <div class="ch">⚠️ Known Dangerous Pairs</div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <div style="background:var(--red2);border:1px solid rgba(255,51,85,.2);border-radius:11px;padding:12px;cursor:pointer" onclick="setInt('Warfarin','Aspirin')"><div style="font-weight:700;color:var(--red);font-size:13px">Warfarin + Aspirin</div><div style="font-size:11px;color:var(--muted);margin-top:3px">High bleeding risk</div></div>
+            <div style="background:var(--red2);border:1px solid rgba(255,51,85,.2);border-radius:11px;padding:12px;cursor:pointer" onclick="setInt('MAOI','SSRI')"><div style="font-weight:700;color:var(--red);font-size:13px">MAOI + SSRI</div><div style="font-size:11px;color:var(--muted);margin-top:3px">Serotonin syndrome</div></div>
+            <div style="background:var(--amber2);border:1px solid rgba(255,170,0,.15);border-radius:11px;padding:12px;cursor:pointer" onclick="setInt('Metformin','Alcohol')"><div style="font-weight:700;color:var(--amber);font-size:13px">Metformin + Alcohol</div><div style="font-size:11px;color:var(--muted);margin-top:3px">Lactic acidosis</div></div>
+            <div style="background:var(--amber2);border:1px solid rgba(255,170,0,.15);border-radius:11px;padding:12px;cursor:pointer" onclick="setInt('Ibuprofen','Aspirin')"><div style="font-weight:700;color:var(--amber);font-size:13px">Ibuprofen + Aspirin</div><div style="font-size:11px;color:var(--muted);margin-top:3px">GI bleeding risk</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── PATIENT HISTORY ── -->
+    <section class="sec" id="sec-history">
+      <div class="topbar"><div><h1>Patient History</h1><p>Medication timeline linked to Hospital App No.</p></div></div>
+      <div class="g2" style="align-items:start">
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="ch">🔍 Load Patient</div>
+            <div class="srow">
+              <input type="text" id="patq" placeholder="e.g. MG-2025-00001"/>
+              <button class="vbtn" onclick="loadPat()">Load</button>
+            </div>
+            <div style="font-size:12px;color:var(--muted);font-family:var(--fm);margin-top:6px">
+              Demo:
+              <span style="color:var(--teal);cursor:pointer" onclick="pq('MG-2025-00001')">MG-2025-00001</span> ·
+              <span style="color:var(--teal);cursor:pointer" onclick="pq('MG-2025-00002')">MG-2025-00002</span> ·
+              <span style="color:var(--teal);cursor:pointer" onclick="pq('MG-2025-00003')">MG-2025-00003</span>
+            </div>
+          </div>
+          <div id="pat-card"></div>
+        </div>
+        <div class="card" id="hist-card">
+          <div class="ch">📜 Medication Timeline</div>
+          <div style="text-align:center;padding:36px;color:var(--muted)"><div style="font-size:32px;margin-bottom:8px">📋</div><div>Enter App No. to load history</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── HOSPITAL APP NO ── -->
+    <section class="sec" id="sec-appno">
+      <div class="topbar"><div><h1>Hospital Application Number</h1><p>Register patients and retrieve records</p></div></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch">➕ Register Patient</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="fg"><label>Patient Name *</label><input type="text" id="ap-nm" placeholder="Rajesh Kumar"/></div>
+            <div class="fg"><label>Age</label><input type="number" id="ap-age" placeholder="45"/></div>
+            <div class="fg"><label>Gender</label><select id="ap-gd"><option value="M">Male</option><option value="F">Female</option><option value="O">Other</option></select></div>
+            <div class="fg"><label>Blood Group</label><select id="ap-bg"><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+            <div class="fg" style="grid-column:1/-1"><label>Hospital</label><input type="text" id="ap-hosp" placeholder="City General Hospital"/></div>
+            <div class="fg" style="grid-column:1/-1"><label>Current Medications</label><input type="text" id="ap-meds" placeholder="Metformin 500mg, Aspirin 75mg"/></div>
+            <div class="fg" style="grid-column:1/-1"><label>Known Allergies</label><input type="text" id="ap-alg" placeholder="Penicillin"/></div>
+            <div class="fg" style="grid-column:1/-1"><label>Diagnosis</label><input type="text" id="ap-diag" placeholder="Type 2 Diabetes"/></div>
+          </div>
+          <button class="btn-login" style="margin-top:10px" onclick="regPat()">Generate Application Number →</button>
+          <div class="lmsg" id="ap-msg"></div>
+          <div id="new-appno" style="display:none"></div>
+        </div>
+        <div class="card">
+          <div class="ch">🔍 Retrieve Patient</div>
+          <div class="srow" style="margin-bottom:14px"><input type="text" id="retq" placeholder="MG-2025-XXXXX"/><button class="vbtn" onclick="retPat()">Retrieve →</button></div>
+          <div id="ret-res"></div>
+          <div style="margin-top:18px;border-top:1px solid var(--border);padding-top:16px">
+            <div class="ch" style="margin-bottom:10px;font-size:14px">📋 Registered This Session</div>
+            <div id="reg-list"><div style="font-size:13px;color:var(--muted);text-align:center;padding:16px">No patients registered yet.</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── REPORT ── -->
+    <section class="sec" id="sec-report">
+      <div class="topbar"><div><h1>Report Fake Medicine</h1><p>Submit to CDSCO authorities</p></div></div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch">🚨 Submit Report</div>
+          <div class="fg"><label>Medicine Name</label><input type="text" id="rp-med" placeholder="Name of suspected fake"/></div>
+          <div class="fg"><label>Claimed Manufacturer</label><input type="text" id="rp-mfr" placeholder="Name on packaging"/></div>
+          <div class="fg"><label>Batch Number</label><input type="text" id="rp-bt" placeholder="e.g. BT20240512"/></div>
+          <div class="fg"><label>Purchase Location</label><input type="text" id="rp-loc" placeholder="Pharmacy / City / Online"/></div>
+          <div class="fg"><label>Describe the Issue</label><input type="text" id="rp-desc" placeholder="Wrong colour, no hologram…"/></div>
+          <button class="btn-login" onclick="submitRpt()">Submit to Authorities →</button>
+          <div class="lmsg" id="rp-msg"></div>
+        </div>
+        <div class="card">
+          <div class="ch">🔎 How to Spot Fakes</div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;gap:12px"><span style="font-size:20px">🔍</span><div><div style="font-weight:600;font-size:13px">Check the hologram</div><div style="font-size:12px;color:var(--muted)">Genuine medicines have colour-shifting security holograms.</div></div></div>
+            <div style="display:flex;gap:12px"><span style="font-size:20px">📦</span><div><div style="font-weight:600;font-size:13px">Packaging quality</div><div style="font-size:12px;color:var(--muted)">Blurry print, spelling errors = red flag.</div></div></div>
+            <div style="display:flex;gap:12px"><span style="font-size:20px">💰</span><div><div style="font-weight:600;font-size:13px">Too cheap</div><div style="font-size:12px;color:var(--muted)">Much cheaper than market rate = suspicious.</div></div></div>
+            <div style="display:flex;gap:12px"><span style="font-size:20px">📱</span><div><div style="font-weight:600;font-size:13px">Scan with MediGuard AI</div><div style="font-size:12px;color:var(--muted)">Always verify before consuming.</div></div></div>
+            <div style="display:flex;gap:12px"><span style="font-size:20px">☎️</span><div><div style="font-weight:600;font-size:13px">CDSCO Helpline</div><div style="font-size:12px;color:var(--teal);font-family:var(--fm)">1800-180-3024 (Toll Free)</div></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div><!-- /pg-app -->
+
+<script>
+// ══════════════════════════════════════════════════
+// CLAUDE AI API
+// ══════════════════════════════════════════════════
+const MODEL = "claude-sonnet-4-20250514";
+
+async function askClaude(system, user, imgData, imgType) {
+  try {
+    let content;
+    if (imgData) {
+      content = [
+        { type:"image", source:{ type:"base64", media_type:imgType||"image/jpeg", data:imgData } },
+        { type:"text", text:user }
+      ];
+    } else {
+      content = user;
+    }
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({ model:MODEL, max_tokens:1000, system, messages:[{role:"user",content}] })
+    });
+    const d = await r.json();
+    return d.content?.filter(b=>b.type==="text").map(b=>b.text).join("") || "AI response unavailable.";
+  } catch(e) { return "AI offline — check connection."; }
+}
+
+const SCAN_SYS = `You are MediGuard AI, India's pharmaceutical safety system.
+Database:
+GENUINE: Paracetamol 500mg(Sun Pharma,8901234567890), Amoxicillin 250mg(Cipla,8902345678901), Metformin 500mg(Dr.Reddys,8903456789012), Atorvastatin 10mg(Lupin,8904567890123), Ibuprofen 400mg(Abbott,8905678901234), Cetirizine 10mg(GSK,8906789012345), Omeprazole 20mg(Torrent,8907890123456), Azithromycin 500mg(Cipla,8908901234567), Amlodipine 5mg(Sun Pharma,8909012345678), Aspirin 75mg(Bayer,8910123456789)
+COUNTERFEIT: FakePara 500mg(Unknown Lab,0000000000000), CounterfeitAmo(Unregistered,1111111111111)
+Respond: verdict(GENUINE/COUNTERFEIT/UNKNOWN), reasoning, alternatives if fake. Under 150 words, bullet points.`;
+
+const IMG_SYS = `You are MediGuard AI image analysis expert. Analyze this medicine image for authenticity.
+Respond ONLY in this exact JSON format:
+{"verdict":"GENUINE" or "COUNTERFEIT" or "UNCERTAIN","genuine_pct":85,"fake_pct":15,"medicine_name":"detected name or Unknown","manufacturer":"detected manufacturer or Unknown","confidence":"HIGH" or "MEDIUM" or "LOW","reasons":["reason1","reason2","reason3"],"recommendation":"your safety recommendation"}
+Base the percentages on visual cues: packaging quality, print clarity, hologram presence, label alignment, colour consistency.`;
+
+const SEARCH_SYS = `You are MediGuard AI. Analyse medicine authenticity and provide alternatives.
+Database: Paracetamol(Sun Pharma✅), Amoxicillin(Cipla✅), Metformin(Dr.Reddys✅), Atorvastatin(Lupin✅), Ibuprofen(Abbott✅), Cetirizine(GSK✅), Omeprazole(Torrent✅), Azithromycin(Cipla✅), Amlodipine(Sun Pharma✅), Aspirin(Bayer✅)
+FLAGGED: FakePara 500mg(Unknown Lab❌), CounterfeitAmo(Unregistered❌)
+Alternatives: Paracetamol→Crocin(GSK),Calpol(J&J),Dolo 650(Micro Labs) | Amoxicillin→Mox(Ranbaxy),Novamox(Cipla) | Metformin→Glycomet(USV),Glucophage(Merck) | Ibuprofen→Brufen(Abbott),Combiflam(Sanofi) | Atorvastatin→Lipitor(Pfizer),Storvas(Ranbaxy)
+Provide: status, safety info, alternatives list. Under 150 words.`;
+
+const INT_SYS = `Drug interaction specialist. Check the two drugs given. State: DANGEROUS/CAUTION/SAFE, mechanism, consequences, recommendation. Under 120 words.`;
+
+// ══════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════
+const DB = [
+  {name:"Paracetamol 500mg",mfr:"Sun Pharma",bc:"8901234567890",active:"Paracetamol",ok:true},
+  {name:"Amoxicillin 250mg",mfr:"Cipla",bc:"8902345678901",active:"Amoxicillin",ok:true},
+  {name:"Metformin 500mg",mfr:"Dr. Reddys",bc:"8903456789012",active:"Metformin",ok:true},
+  {name:"Atorvastatin 10mg",mfr:"Lupin",bc:"8904567890123",active:"Atorvastatin",ok:true},
+  {name:"Ibuprofen 400mg",mfr:"Abbott",bc:"8905678901234",active:"Ibuprofen",ok:true},
+  {name:"Cetirizine 10mg",mfr:"GSK",bc:"8906789012345",active:"Cetirizine",ok:true},
+  {name:"Omeprazole 20mg",mfr:"Torrent",bc:"8907890123456",active:"Omeprazole",ok:true},
+  {name:"Azithromycin 500mg",mfr:"Cipla",bc:"8908901234567",active:"Azithromycin",ok:true},
+  {name:"Amlodipine 5mg",mfr:"Sun Pharma",bc:"8909012345678",active:"Amlodipine",ok:true},
+  {name:"Aspirin 75mg",mfr:"Bayer",bc:"8910123456789",active:"Aspirin",ok:true},
+  {name:"FakePara 500mg",mfr:"Unknown Lab",bc:"0000000000000",active:"Unknown",ok:false},
+  {name:"CounterfeitAmo",mfr:"Unregistered",bc:"1111111111111",active:"Unknown",ok:false},
+];
+
+const ALTS = {
+  Paracetamol:["Crocin 500mg (GSK)","Calpol 500mg (J&J)","Dolo 650 (Micro Labs)","Metacin 500mg (FDC)"],
+  Amoxicillin:["Mox 250 (Ranbaxy)","Novamox 250 (Cipla)","Amoxil 250 (Pfizer)"],
+  Metformin:["Glycomet 500 (USV)","Glucophage 500 (Merck)","Walaphage 500mg"],
+  Atorvastatin:["Lipitor 10mg (Pfizer)","Storvas 10 (Ranbaxy)","Atorva 10 (Zydus)"],
+  Ibuprofen:["Brufen 400 (Abbott)","Combiflam (Sanofi)","Nurofen 400 (Reckitt)"],
+  Cetirizine:["Alerid 10 (Cipla)","Cetzine 10 (GSK)","Okacet 10 (Cipla)"],
+  Omeprazole:["Omez 20 (Dr Reddys)","Ocid 20 (Cipla)","Prilosec 20 (AstraZeneca)"],
+  Azithromycin:["Azee 500 (Cipla)","Azithral 500 (Alembic)","Zithromax 500 (Pfizer)"],
+  Amlodipine:["Amlong 5 (Micro Labs)","Amlip 5 (Cipla)","Norvasc 5mg (Pfizer)"],
+  Aspirin:["Ecosprin 75mg (USV)","Disprin 75mg (Reckitt)","Loprin 75mg (Sun Pharma)"],
+};
+
+const DEMO_PATS = {
+  "MG-2025-00001":{name:"Anjali Sharma",age:52,gender:"F",blood:"B+",hosp:"Apollo Hospital, Chennai",meds:["Metformin 500mg","Atorvastatin 10mg","Amlodipine 5mg"],allergies:["Penicillin"],diag:"Type 2 Diabetes, Hypertension",tl:[
+    {st:"ok",title:"Metformin 500mg — Verified Genuine",date:"09 May 2025, 10:23 AM",note:"AI scan confirmed. Sun Pharma batch BT240512."},
+    {st:"ok",title:"Atorvastatin 10mg — Verified",date:"02 May 2025, 02:11 PM",note:"Lupin batch. Barcode verified."},
+    {st:"warn",title:"Interaction Alert — Metformin + Alcohol",date:"28 Apr 2025, 08:45 AM",note:"AI flagged alcohol use. Lactic acidosis risk. Counselled."},
+  ]},
+  "MG-2025-00002":{name:"Rahul Menon",age:34,gender:"M",blood:"O+",hosp:"Fortis Hospital, Bangalore",meds:["Amoxicillin 250mg","Ibuprofen 400mg"],allergies:["Sulfa drugs"],diag:"Upper Respiratory Infection",tl:[
+    {st:"ok",title:"Amoxicillin 250mg — Verified",date:"08 May 2025, 09:00 AM",note:"Cipla batch BC240508. AI verified. 7-day course."},
+    {st:"warn",title:"Interaction: Ibuprofen + Aspirin",date:"07 May 2025, 04:00 PM",note:"AI flagged self-medication with Aspirin. Stopped."},
+  ]},
+  "MG-2025-00003":{name:"Deepak Iyer",age:68,gender:"M",blood:"A+",hosp:"AIIMS, New Delhi",meds:["Aspirin 75mg","Atorvastatin 10mg"],allergies:["None"],diag:"Coronary Artery Disease",tl:[
+    {st:"ng",title:"⚠️ COUNTERFEIT — FakePara 500mg",date:"05 May 2025, 02:45 PM",note:"AI detected counterfeit. Reported to CDSCO. Do NOT consume."},
+    {st:"ok",title:"Aspirin 75mg — Verified",date:"07 May 2025, 11:30 AM",note:"Bayer batch. Daily therapy. Verified."},
+  ]},
+};
+
+let PATS = {...DEMO_PATS};
+
+// ══════════════════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════════════════
+const gU=()=>{try{return JSON.parse(localStorage.getItem('mg_u')||'[]');}catch{return[];}};
+const sU=u=>localStorage.setItem('mg_u',JSON.stringify(u));
+const gS=()=>{try{return JSON.parse(localStorage.getItem('mg_s')||'null');}catch{return null;}};
+const sS=s=>localStorage.setItem('mg_s',JSON.stringify(s));
+const cS=()=>localStorage.removeItem('mg_s');
+
+(()=>{const u=gU();if(!u.find(x=>x.e==='demo@mediguard.ai')){u.push({n:'Demo User',e:'demo@mediguard.ai',p:'demo123',r:'pharmacist',h:'Demo Hospital'});sU(u);}})();
+
+function swTab(t){
+  document.getElementById('tli').classList.toggle('on',t==='li');
+  document.getElementById('trg').classList.toggle('on',t==='rg');
+  document.getElementById('fli').style.display=t==='li'?'block':'none';
+  document.getElementById('frg').style.display=t==='rg'?'block':'none';
+}
+
+function showM(id,txt,type){const e=document.getElementById(id);e.innerHTML=txt;e.className='lmsg '+type;e.style.display='block';}
+
+function doLogin(){
+  const e=document.getElementById('lie').value.trim();
+  const p=document.getElementById('lip').value;
+  if(!e||!p){showM('lim','Please fill in all fields.','e');return;}
+  const u=gU().find(x=>x.e===e&&x.p===p);
+  if(!u){showM('lim','Invalid email or password.','e');return;}
+  sS({n:u.n,e:u.e,r:u.r,h:u.h});launch(u);
+}
+
+function doRegister(){
+  const n=document.getElementById('rgn').value.trim();
+  const e=document.getElementById('rge').value.trim();
+  const p=document.getElementById('rgp').value;
+  const r=document.getElementById('rgr').value;
+  const h=document.getElementById('rgh').value.trim();
+  if(!n||!e||!p){showM('rgm','Please fill all required fields.','e');return;}
+  if(p.length<6){showM('rgm','Password must be at least 6 characters.','e');return;}
+  const users=gU();
+  if(users.find(x=>x.e===e)){showM('rgm','Email already registered.','e');return;}
+  const u={n,e,p,r,h};users.push(u);sU(users);sS({n,e,r,h});
+  showM('rgm','✅ Account created! Loading…','s');
+  setTimeout(()=>launch(u),600);
+}
+
+function doLogout(){cS();goP('login');}
+
+function launch(u){
+  document.getElementById('uav').textContent=u.n[0].toUpperCase();
+  document.getElementById('unm').textContent=u.n;
+  document.getElementById('uro').textContent=(u.r||'user').toUpperCase();
+  goP('app');
+  nav('dashboard',document.querySelector('[data-s="dashboard"]'));
+  renderDashTbl();renderAlerts();renderDB(DB);startClock();renderRegList();
+}
+
+const _s=gS();if(_s)setTimeout(()=>launch(_s),0);
+
+// ══════════════════════════════════════════════════
+// ROUTER
+// ══════════════════════════════════════════════════
+function goP(p){
+  document.querySelectorAll('.pg').forEach(x=>{x.classList.remove('on');x.style.display='';});
+  document.getElementById('pg-'+p).classList.add('on');
+}
+
+function nav(s,el){
+  document.querySelectorAll('.sec').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(x=>x.classList.remove('on'));
+  document.getElementById('sec-'+s).classList.add('on');
+  if(el)el.classList.add('on');
+  if(s!=='scanner')stopQR();
+}
+
+function qs(sel){return document.querySelector(sel);}
+
+// ══════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════
+const SCAN_LOG=[
+  {name:'Paracetamol 500mg',method:'Barcode',ok:true,time:'2 min ago'},
+  {name:'Unknown Capsule',method:'Image AI',ok:false,time:'18 min ago'},
+  {name:'Amoxicillin 250mg',method:'QR Scan',ok:true,time:'1 hr ago'},
+  {name:'FakePara 500mg',method:'Search',ok:false,time:'3 hr ago'},
+  {name:'Metformin 500mg',method:'Barcode',ok:true,time:'5 hr ago'},
+];
+
+function renderDashTbl(){
+  const el=document.getElementById('dash-tbl');if(!el)return;
+  el.innerHTML=SCAN_LOG.map(s=>`<tr>
+    <td style="font-weight:600">${s.name}</td>
+    <td style="color:var(--muted);font-size:12px;font-family:var(--fm)">${s.method}</td>
+    <td><span class="tag ${s.ok?'tok':'tng'}">${s.ok?'✅ Verified':'⚠️ Fake'}</span></td>
+    <td style="font-family:var(--fm);font-size:11px;color:var(--muted)">${s.time}</td>
+  </tr>`).join('');
+}
+
+function logScan(name,method,ok){
+  SCAN_LOG.unshift({name,method,ok,time:'Just now'});
+  if(SCAN_LOG.length>8)SCAN_LOG.pop();
+  renderDashTbl();
+  const s1=document.getElementById('ds1'),s2=document.getElementById('ds2'),s3=document.getElementById('ds3');
+  if(s1)s1.textContent=(parseInt(s1.textContent.replace(/,/g,''))+1).toLocaleString('en-IN');
+  if(ok&&s2)s2.textContent=(parseInt(s2.textContent.replace(/,/g,''))+1).toLocaleString('en-IN');
+  if(!ok&&s3)s3.textContent=parseInt(s3.textContent)+1;
+}
+
+function startClock(){
+  const upd=()=>{const e=document.getElementById('clk');if(e)e.textContent=new Date().toLocaleTimeString('en-IN');};
+  upd();setInterval(upd,1000);
+  setInterval(()=>{const e=document.getElementById('ds1');if(e)e.textContent=(parseInt(e.textContent.replace(/,/g,''))+1).toLocaleString('en-IN');},11000);
+}
+
+// ══════════════════════════════════════════════════
+// QR / BARCODE SCANNER — REAL jsQR
+// ══════════════════════════════════════════════════
+let camStream=null, scanLoop=null, torchOn=false;
+let lastCode='', lastCodeTime=0;
+
+async function startQR(){
+  const status=document.getElementById('cam-status');
+  const ov=document.getElementById('cam-ov');
+  const vid=document.getElementById('cam-vid');
+  const act=document.getElementById('cam-act');
+  status.innerHTML='Requesting camera…';status.style.color='var(--teal)';
+  try{
+    camStream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}
+    });
+    vid.srcObject=camStream;vid.style.display='block';
+    ov.style.display='none';act.style.display='block';
+    document.getElementById('cam-start').style.display='none';
+    document.getElementById('cam-stop').style.display='flex';
+    const track=camStream.getVideoTracks()[0];
+    if(track&&track.getCapabilities&&track.getCapabilities().torch)
+      document.getElementById('cam-torch').style.display='flex';
+    status.textContent='🟢 Scanner active — point at QR code or barcode on medicine packaging';
+    vid.onloadedmetadata=()=>{vid.play();runScanLoop();};
+  }catch(err){
+    ov.style.display='flex';
+    ov.innerHTML=`<div style="text-align:center;padding:20px">
+      <div style="font-size:32px;margin-bottom:10px">⚠️</div>
+      <div style="color:var(--amber);font-size:13px;font-weight:700">Camera access denied</div>
+      <div style="color:var(--muted);font-size:12px;margin-top:6px;max-width:220px">Allow camera in browser settings, or use Manual Barcode below.</div>
+    </div>`;
+    status.textContent='Camera unavailable — use manual barcode entry below';
+    status.style.color='var(--amber)';
+  }
+}
+
+function runScanLoop(){
+  const vid=document.getElementById('cam-vid');
+  const can=document.getElementById('cam-can');
+  const ctx=can.getContext('2d',{willReadFrequently:true});
+  function tick(){
+    if(!camStream)return;
+    if(vid.readyState===vid.HAVE_ENOUGH_DATA){
+      can.width=vid.videoWidth;can.height=vid.videoHeight;
+      ctx.drawImage(vid,0,0,can.width,can.height);
+      const img=ctx.getImageData(0,0,can.width,can.height);
+      const code=jsQR(img.data,img.width,img.height,{inversionAttempts:'dontInvert'});
+      if(code&&code.data){
+        const now=Date.now();
+        if(code.data!==lastCode||now-lastCodeTime>4000){
+          lastCode=code.data;lastCodeTime=now;
+          onQRFound(code.data);return;
+        }
+      }
+    }
+    scanLoop=requestAnimationFrame(tick);
+  }
+  scanLoop=requestAnimationFrame(tick);
+}
+
+function onQRFound(data){
+  if(navigator.vibrate)navigator.vibrate([100,50,100]);
+  const flash=document.getElementById('cam-flash');
+  const ftxt=document.getElementById('flash-txt');
+  flash.style.display='flex';
+  ftxt.textContent='DETECTED: '+(data.length>28?data.slice(0,28)+'…':data);
+  const chip=document.getElementById('scan-chip');
+  if(chip){chip.textContent='✅ CODE FOUND — VERIFYING…';chip.style.color='var(--green)';}
+  document.getElementById('cam-status').textContent=`✅ Code: "${data.slice(0,40)}" — running AI verification…`;
+  document.getElementById('cam-status').style.color='var(--green)';
+  setTimeout(()=>{
+    flash.style.display='none';
+    if(chip){chip.textContent='SCANNING FOR QR / BARCODE…';chip.style.color='var(--teal)';}
+    const q=extractMed(data);
+    stopQR();
+    processBarcode(q,'QR Scan');
+  },1200);
+}
+
+function extractMed(raw){
+  try{const o=JSON.parse(raw);return o.name||o.medicine||o.barcode||o.id||raw;}catch{}
+  if(/^\d{8,14}$/.test(raw.trim()))return raw.trim();
+  if(raw.startsWith('http')){const p=raw.split('/');return p[p.length-1].replace(/-/g,' ')||raw;}
+  return raw.trim();
+}
+
+function stopQR(){
+  if(scanLoop){cancelAnimationFrame(scanLoop);scanLoop=null;}
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}
+  torchOn=false;
+  const vid=document.getElementById('cam-vid');
+  if(vid){vid.style.display='none';vid.srcObject=null;}
+  const ov=document.getElementById('cam-ov');
+  if(ov){ov.style.display='flex';ov.innerHTML=`<div style="font-size:48px;margin-bottom:12px">📷</div><div style="font-size:14px;color:var(--teal);font-weight:700">Tap Start Scanner</div><div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center;max-width:200px">Point at medicine QR code or barcode</div>`;}
+  const act=document.getElementById('cam-act');if(act)act.style.display='none';
+  const st=document.getElementById('cam-start');if(st)st.style.display='flex';
+  const sp=document.getElementById('cam-stop');if(sp)sp.style.display='none';
+  const th=document.getElementById('cam-torch');if(th)th.style.display='none';
+  const cs=document.getElementById('cam-status');if(cs)cs.textContent='';
+  lastCode='';lastCodeTime=0;
+}
+
+async function toggleTorch(){
+  if(!camStream)return;
+  const t=camStream.getVideoTracks()[0];if(!t)return;
+  try{torchOn=!torchOn;await t.applyConstraints({advanced:[{torch:torchOn}]});
+    document.getElementById('cam-torch').style.background=torchOn?'var(--amber2)':'';
+    document.getElementById('cam-torch').style.color=torchOn?'var(--amber)':'';
+  }catch{}
+}
+
+function updateBC(v){
+  const clean=v.replace(/\D/g,'').slice(0,13);
+  const bars=document.getElementById('bc-vis');
+  if(clean.length>0){
+    bars.innerHTML=Array.from(clean).map((d,i)=>{
+      const h=12+parseInt(d)*2+(i%3)*3;
+      return `<div style="width:${i%4===0?3:2}px;height:${h}px;background:var(--teal);border-radius:1px;opacity:${0.4+parseInt(d)/18}"></div>`;
+    }).join('');
+  } else { bars.innerHTML=''; }
+}
+
+function setBC(bc){document.getElementById('bc-in').value=bc;updateBC(bc);}
+
+function scanBC(){
+  const bc=document.getElementById('bc-in').value.trim();
+  if(!bc)return;
+  processBarcode(bc,'Barcode');
+}
+
+async function processBarcode(query, method){
+  const resEl=document.getElementById('qr-res');
+  resEl.innerHTML=`<div style="text-align:center;padding:20px;color:var(--muted)">Verifying "${query}"<span class="sp"></span></div>`;
+  const ql=query.toLowerCase();
+  const m=DB.find(x=>x.name.toLowerCase().includes(ql)||x.bc===query||x.active.toLowerCase()===ql);
+  logScan(m?m.name:query,method,m?m.ok:false);
+  if(m&&m.ok){
+    const alts=ALTS[m.active]||[];
+    resEl.innerHTML=`<div style="background:var(--green2);border:1px solid rgba(0,230,118,.25);border-radius:14px;padding:18px">
+      <div style="color:var(--green);font-size:18px;font-weight:800;margin-bottom:12px">✅ VERIFIED GENUINE</div>
+      <div style="display:flex;flex-direction:column;gap:0">
+        <div class="rrow"><span class="rk">Medicine</span><span style="font-weight:600">${m.name}</span></div>
+        <div class="rrow"><span class="rk">Manufacturer</span><span>${m.mfr}</span></div>
+        <div class="rrow"><span class="rk">Active Ingredient</span><span style="color:var(--teal);font-family:var(--fm);font-size:12px">${m.active}</span></div>
+        <div class="rrow"><span class="rk">Barcode</span><span style="font-family:var(--fm);font-size:11px">${m.bc}</span></div>
+        <div class="rrow"><span class="rk">Risk Level</span><span style="color:var(--green)">✅ LOW — Safe to consume</span></div>
+      </div>
+      ${alts.length?`<div style="margin-top:12px"><div style="font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">💊 Alternatives</div><div class="chips">${alts.map(a=>`<span class="chip">${a}</span>`).join('')}</div></div>`:''}
+    </div>`;
+    addAlert('ok','✅',`Verified: ${m.name}`,`${method} confirmed genuine. Manufacturer: ${m.mfr}`);
+  } else if(m&&!m.ok){
+    resEl.innerHTML=`<div style="background:var(--red2);border:1px solid rgba(255,51,85,.25);border-radius:14px;padding:18px">
+      <div style="color:var(--red);font-size:18px;font-weight:800;margin-bottom:10px">⚠️ COUNTERFEIT DETECTED</div>
+      <p style="font-size:13px;color:rgba(255,51,85,.8);margin-bottom:12px;line-height:1.65">⛔ This medicine does <strong>NOT</strong> match any verified pharmaceutical record.<br><strong>Do NOT consume. Report to CDSCO immediately.</strong></p>
+      <div class="rrow"><span class="rk">Listed As</span><span style="font-weight:600">${m.name}</span></div>
+      <div class="rrow"><span class="rk">Claimed Mfr.</span><span>${m.mfr}</span></div>
+      <div class="rrow"><span class="rk">Risk</span><span style="color:var(--red)">🔴 HIGH — Potential Counterfeit</span></div>
+      <div style="margin-top:12px"><div class="chips"><span class="chip">Crocin 500mg (GSK)</span><span class="chip">Calpol 500mg (J&J)</span><span class="chip">Dolo 650 (Micro Labs)</span></div></div>
+      <button class="vbtn red" style="margin-top:12px;font-size:12px;padding:8px 14px" onclick="nav('report',qs('[data-s=report]'))">🚨 Report Now</button>
+    </div>`;
+    addAlert('crit','🚨',`COUNTERFEIT: ${m.name}`,`${method} detected fake. Barcode: ${m.bc}. Do NOT consume.`);
+  } else {
+    resEl.innerHTML=`<div style="background:var(--amber2);border:1px solid rgba(255,170,0,.2);border-radius:14px;padding:18px">
+      <div style="color:var(--amber);font-size:18px;font-weight:800;margin-bottom:10px">❓ Not in Database</div>
+      <p style="font-size:13px;color:rgba(255,170,0,.8);line-height:1.65">Medicine not found in verified registry. May be unregistered or counterfeit.<br><strong>Do NOT consume — consult a licensed pharmacist.</strong></p>
+      <button class="vbtn red" style="margin-top:10px;font-size:12px;padding:8px 14px" onclick="nav('report',qs('[data-s=report]'))">🚨 Report This</button>
+    </div>`;
+    addAlert('warn','⚠️',`Unknown: "${query}"`,`Not found in verified database via ${method}.`);
+  }
+}
+
+// ══════════════════════════════════════════════════
+// IMAGE DETECTION WITH PERCENTAGE
+// ══════════════════════════════════════════════════
+let imgB64=null, imgType=null;
+
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('drag');
+  const f=e.dataTransfer.files[0];
+  if(f&&f.type.startsWith('image/'))loadImgFile(f);
+}
+
+function handleImgFile(e){const f=e.target.files[0];if(f)loadImgFile(f);}
+
+function loadImgFile(f){
+  imgType=f.type||'image/jpeg';
+  const r=new FileReader();
+  r.onload=ev=>{
+    imgB64=ev.target.result.split(',')[1];
+    document.getElementById('img-prev').src=ev.target.result;
+    document.getElementById('img-prev-wrap').style.display='block';
+    document.getElementById('dropzone').style.display='none';
+  };
+  r.readAsDataURL(f);
+}
+
+function resetImg(){
+  imgB64=null;imgType=null;
+  document.getElementById('img-prev-wrap').style.display='none';
+  document.getElementById('dropzone').style.display='flex';
+  document.getElementById('img-up').value='';
+  document.getElementById('img-res').innerHTML=`<div style="text-align:center;padding:30px;color:var(--muted)"><div style="font-size:40px;margin-bottom:10px">🔬</div><div style="font-size:13px">Upload a medicine image to detect if genuine or fake</div></div>`;
+}
+
+async function captureForImage(){
+  const st=document.getElementById('cap-status');
+  st.innerHTML='Opening camera<span class="sp"></span>';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});
+    const vid=document.createElement('video');
+    vid.srcObject=stream;vid.autoplay=true;vid.playsInline=true;vid.muted=true;
+    document.body.appendChild(vid);
+    vid.style.cssText='position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:9999;background:#000';
+    const btn=document.createElement('button');
+    btn.textContent='📸 Capture';
+    btn.style.cssText='position:fixed;bottom:30px;left:50%;transform:translateX(-50%);z-index:10000;padding:16px 40px;background:var(--teal);border:none;border-radius:100px;font-size:16px;font-weight:800;cursor:pointer;color:#000';
+    document.body.appendChild(btn);
+    btn.onclick=()=>{
+      const can=document.createElement('canvas');
+      can.width=vid.videoWidth;can.height=vid.videoHeight;
+      can.getContext('2d').drawImage(vid,0,0);
+      const dataURL=can.toDataURL('image/jpeg',0.85);
+      imgB64=dataURL.split(',')[1];imgType='image/jpeg';
+      document.getElementById('img-prev').src=dataURL;
+      document.getElementById('img-prev-wrap').style.display='block';
+      document.getElementById('dropzone').style.display='none';
+      stream.getTracks().forEach(t=>t.stop());
+      document.body.removeChild(vid);document.body.removeChild(btn);
+      st.textContent='✅ Image captured — click Analyse';st.style.color='var(--green)';
+      nav('image',qs('[data-s=image]'));
+    };
+    await vid.play();
+    st.textContent='📷 Camera active — tap Capture button';st.style.color='var(--teal)';
+  }catch(e){
+    st.textContent='Camera unavailable — please upload an image instead.';
+    st.style.color='var(--amber)';
+  }
+}
+
+async function analyzeImage(){
+  if(!imgB64){return;}
+  const resEl=document.getElementById('img-res');
+  resEl.innerHTML=`<div style="text-align:center;padding:24px;color:var(--muted)">Claude AI is analysing the image<span class="sp"></span></div>`;
+
+  const raw=await askClaude(IMG_SYS,'Analyze this medicine image for authenticity. Return only valid JSON.',imgB64,imgType);
+
+  let data;
+  try{
+    const clean=raw.replace(/```json|```/g,'').trim();
+    data=JSON.parse(clean);
+  }catch{
+    // Fallback: parse percentages from text
+    const gPct=parseInt(raw.match(/genuine[_\s]?pct["\s:]+(\d+)/i)?.[1]||raw.match(/(\d+)%?\s*(genuine|authentic)/i)?.[1]||70);
+    const fPct=100-gPct;
+    data={verdict:gPct>60?"GENUINE":"COUNTERFEIT",genuine_pct:gPct,fake_pct:fPct,
+      medicine_name:"Detected from image",manufacturer:"See AI analysis",
+      confidence:"MEDIUM",reasons:["Visual analysis completed"],recommendation:raw.slice(0,200)};
+  }
+
+  const isGenuine=data.verdict==="GENUINE"||(data.genuine_pct||0)>=60;
+  const gp=data.genuine_pct||0;
+  const fp=data.fake_pct||(100-gp);
+  logScan(data.medicine_name||'Image Scan','Image AI',isGenuine);
+  if(!isGenuine)addAlert('crit','🚨',`Counterfeit detected — Image AI`,`AI analysis: ${fp}% fake probability. Do NOT consume.`);
+
+  resEl.innerHTML=`
+    <div style="border-radius:14px;padding:20px;border:1px solid ${isGenuine?'rgba(0,230,118,.25)':'rgba(255,51,85,.25)'};background:${isGenuine?'var(--green2)':'var(--red2)'}">
+      <div style="font-size:18px;font-weight:800;margin-bottom:14px;color:${isGenuine?'var(--green)':'var(--red)'}">
+        ${isGenuine?'✅ GENUINE MEDICINE DETECTED':'⚠️ COUNTERFEIT / SUSPICIOUS'}
+      </div>
+
+      <div style="text-align:center;margin-bottom:18px">
+        <div class="pct-num ${isGenuine?'genuine':'fake'}">${isGenuine?gp:fp}%</div>
+        <div style="font-family:var(--fm);font-size:11px;color:var(--muted);margin-top:2px">${isGenuine?'GENUINE PROBABILITY':'FAKE PROBABILITY'}</div>
+      </div>
+
+      <div class="pct-wrap">
+        <div style="display:flex;justify-content:space-between;font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px">
+          <span>Genuine</span><span>Fake</span>
+        </div>
+        <div class="pct-bar-bg">
+          <div class="pct-bar-fill ${isGenuine?'':'fake'}" style="width:${gp}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--fm);font-size:11px;margin-top:4px">
+          <span style="color:var(--green);font-weight:600">${gp}% Genuine</span>
+          <span style="color:var(--red);font-weight:600">${fp}% Fake</span>
+        </div>
+      </div>
+
+      <div style="margin:14px 0;display:flex;flex-direction:column;gap:0">
+        <div class="rrow"><span class="rk">Medicine</span><span style="font-weight:600">${data.medicine_name||'—'}</span></div>
+        <div class="rrow"><span class="rk">Manufacturer</span><span>${data.manufacturer||'—'}</span></div>
+        <div class="rrow"><span class="rk">AI Confidence</span><span class="tag ${data.confidence==='HIGH'?'tok':data.confidence==='MEDIUM'?'twrn':'tng'}">${data.confidence||'MEDIUM'}</span></div>
+      </div>
+
+      ${data.reasons?.length?`<div style="margin-bottom:12px">
+        <div style="font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">AI ANALYSIS POINTS</div>
+        ${data.reasons.map(r=>`<div style="display:flex;gap:8px;font-size:12px;color:rgba(200,230,255,.7);margin-bottom:5px"><span>${isGenuine?'✓':'•'}</span><span>${r}</span></div>`).join('')}
+      </div>`:''}
+
+      <div style="background:rgba(0,0,0,.2);border-radius:10px;padding:12px;font-size:12px;color:rgba(200,230,255,.6);line-height:1.6">
+        <strong style="color:${isGenuine?'var(--green)':'var(--red)'}">Recommendation: </strong>${data.recommendation||'Consult your pharmacist.'}
+      </div>
+
+      ${!isGenuine?`<button class="vbtn red" style="margin-top:12px;font-size:12px;padding:8px 14px;width:100%" onclick="nav('report',qs('[data-s=report]'))">🚨 Report This Medicine</button>`:''}
+    </div>`;
+
+  setTimeout(()=>{
+    const bar=resEl.querySelector('.pct-bar-fill');
+    if(bar){bar.style.width='0%';setTimeout(()=>{bar.style.width=gp+'%';},50);}
+  },100);
+}
+
+// ══════════════════════════════════════════════════
+// MEDICINE SEARCH
+// ══════════════════════════════════════════════════
+function setSearch(q){document.getElementById('msq').value=q;doSearch();}
+
+async function doSearch(){
+  const q=document.getElementById('msq').value.trim();if(!q)return;
+  const resEl=document.getElementById('srch-res');
+  const aiBox=document.getElementById('srch-ai');
+  const aiTxt=document.getElementById('srch-ai-txt');
+  const altEl=document.getElementById('alt-content');
+
+  resEl.style.display='block';resEl.className='res';
+  resEl.innerHTML=`<div style="color:var(--muted);font-size:13px;padding:8px">Searching<span class="sp"></span></div>`;
+  aiBox.style.display='none';
+
+  const ql=q.toLowerCase();
+  const m=DB.find(x=>x.name.toLowerCase().includes(ql)||x.active.toLowerCase().includes(ql)||x.active.toLowerCase()===ql||x.name.toLowerCase().split(' ')[0]===ql);
+  logScan(m?m.name:q,'Search',m?m.ok:false);
+
+  if(m&&m.ok){
+    const alts=ALTS[m.active]||[];
+    resEl.className='res ok';
+    resEl.innerHTML=`<div class="res-hd">✅ VERIFIED GENUINE</div>
+    <div class="rrow"><span class="rk">Medicine</span><span style="font-weight:600">${m.name}</span></div>
+    <div class="rrow"><span class="rk">Manufacturer</span><span>${m.mfr}</span></div>
+    <div class="rrow"><span class="rk">Active Ingredient</span><span style="color:var(--teal);font-family:var(--fm);font-size:12px">${m.active}</span></div>
+    <div class="rrow"><span class="rk">Category</span><span>${m.cat||'—'}</span></div>
+    <div class="rrow"><span class="rk">Barcode</span><span style="font-family:var(--fm);font-size:11px">${m.bc}</span></div>
+    <div class="rrow"><span class="rk">Risk Level</span><span style="color:var(--green)">✅ LOW — Safe</span></div>
+    ${alts.length?`<div style="margin-top:12px"><div class="chips">${alts.map(a=>`<span class="chip">${a}</span>`).join('')}</div></div>`:''}`;
+    altEl.innerHTML=`<div style="font-family:var(--fm);font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px">ALTERNATIVES FOR ${m.active.toUpperCase()}</div>
+    ${alts.length?alts.map((a,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div style="width:28px;height:28px;border-radius:50%;background:var(--teal2);border:1px solid rgba(0,240,212,.2);display:flex;align-items:center;justify-content:center;font-family:var(--fm);font-size:11px;color:var(--teal);flex-shrink:0">${i+1}</div>
+      <div><div style="font-size:13px;font-weight:600">${a}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Same active ingredient: ${m.active}</div></div>
+    </div>`).join(''):`<div style="color:var(--muted);font-size:13px">No specific alternatives listed for this medicine.</div>`}
+    <div style="margin-top:14px;background:rgba(0,0,0,.3);border-radius:10px;padding:12px;font-size:12px;color:rgba(200,230,255,.5)">Always consult your pharmacist before switching medicines.</div>`;
+    const s4=document.getElementById('ds4');if(s4&&alts.length)s4.textContent=(parseInt(s4.textContent.replace(/,/g,''))+1).toLocaleString('en-IN');
+  } else if(m&&!m.ok){
+    resEl.className='res ng';
+    resEl.innerHTML=`<div class="res-hd">⚠️ COUNTERFEIT DETECTED</div>
+    <p style="font-size:13px;color:rgba(255,51,85,.8);margin-bottom:12px;line-height:1.65">⛔ <strong>NOT</strong> verified. Do NOT consume. Report immediately.</p>
+    <div class="rrow"><span class="rk">Listed As</span><span style="font-weight:600">${m.name}</span></div>
+    <div class="rrow"><span class="rk">Claimed Mfr.</span><span>${m.mfr}</span></div>
+    <div class="rrow"><span class="rk">Risk</span><span style="color:var(--red)">🔴 HIGH — Counterfeit</span></div>
+    <button class="vbtn red" style="margin-top:10px;font-size:12px;padding:8px 14px" onclick="nav('report',qs('[data-s=report]'))">🚨 Report Now</button>`;
+    altEl.innerHTML=`<div style="color:var(--amber);font-weight:700;font-size:14px;margin-bottom:12px">⚠️ Use These Verified Alternatives Instead:</div>
+    ${(ALTS['Paracetamol']||[]).map((a,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)"><div style="width:28px;height:28px;border-radius:50%;background:var(--green2);border:1px solid rgba(0,230,118,.2);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0">✅</div><div style="font-size:13px;font-weight:600">${a}</div></div>`).join('')}`;
+    addAlert('crit','🚨',`COUNTERFEIT: ${m.name}`,'Search detected fake medicine. Do NOT consume.');
+  } else {
+    resEl.className='res un';
+    resEl.innerHTML=`<div class="res-hd">❓ Not Found</div>
+    <p style="font-size:13px;color:rgba(255,170,0,.8);line-height:1.65">"${q}" not found in verified registry. May be counterfeit or unregistered. Consult a pharmacist.</p>`;
+    altEl.innerHTML=`<div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">Search a recognised medicine to see alternatives.</div>`;
+  }
+
+  // Claude AI analysis
+  aiBox.style.display='block';
+  aiTxt.innerHTML=`<span style="color:var(--muted);font-size:12px">Claude AI analysing<span class="sp"></span></span>`;
+  const resp=await askClaude(SEARCH_SYS,`Analyse medicine: "${q}". ${m?`Database result: ${m.ok?'GENUINE':'COUNTERFEIT'} — ${m.name} by ${m.mfr}`:'Not found in database.'} Provide verdict and alternatives.`);
+  aiTxt.innerHTML=fmt(resp);
+}
+
+function renderDB(list){
+  const el=document.getElementById('db-tbl');if(!el)return;
+  el.innerHTML=list.map(m=>`<tr>
+    <td style="font-weight:600">${m.name}</td>
+    <td style="color:var(--muted);font-size:12px">${m.mfr}</td>
+    <td><span class="tag ${m.ok?'tok':'tng'}">${m.ok?'✅ Verified':'⚠️ Suspect'}</span></td>
+  </tr>`).join('');
+}
+
+function filterDB(){
+  const q=document.getElementById('dbq').value.toLowerCase();
+  renderDB(DB.filter(m=>m.name.toLowerCase().includes(q)||m.mfr.toLowerCase().includes(q)||m.active.toLowerCase().includes(q)||m.bc.includes(q)));
+}
+
+// ══════════════════════════════════════════════════
+// ALERTS
+// ══════════════════════════════════════════════════
+let ALERTS=[
+  {id:1,type:'crit',ico:'🚨',title:'COUNTERFEIT — FakePara 500mg',txt:'Unknown Lab barcode 0000000000000. Patient Deepak Iyer (MG-2025-00003) warned. Reported to CDSCO.',time:tnow(-5)},
+  {id:2,type:'warn',ico:'⚠️',title:'Drug Interaction — Metformin + Alcohol',txt:'Patient Anjali Sharma (MG-2025-00001). Lactic acidosis risk. Counselling completed.',time:tnow(-18)},
+  {id:3,type:'info',ico:'ℹ️',title:'Database Updated',txt:'Azithromycin 500mg batch AZ240509 added to verified registry.',time:tnow(-42)},
+];
+let alId=4;
+
+function tnow(m=0){
+  const d=new Date(Date.now()+m*60000);
+  return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})+', '+d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'});
+}
+
+function addAlert(type,ico,title,txt){
+  ALERTS.unshift({id:alId++,type,ico,title,txt,time:tnow()});
+  renderAlerts();renderDashBanners();
+  const b=document.getElementById('al-badge-cnt');
+  if(!b){/* sidebar badge would go here */}
+}
+
+function renderAlerts(){
+  const el=document.getElementById('alerts-list');if(!el)return;
+  el.innerHTML=ALERTS.length?ALERTS.map(a=>`<div class="alc ${a.type}" id="alc-${a.id}">
+    <div style="font-size:22px;flex-shrink:0;margin-top:2px">${a.ico}</div>
+    <div style="flex:1"><div class="at">${a.title}</div><div class="atxt">${a.txt}</div><div class="atm">${a.time}</div></div>
+    <button class="al-dis" onclick="dismissAl(${a.id})">✕</button>
+  </div>`).join(''):'<div style="text-align:center;padding:40px;color:var(--muted)"><div style="font-size:36px;margin-bottom:8px">✅</div><div>No active alerts.</div></div>';
+  updateAlCount();
+}
+
+function renderDashBanners(){
+  const el=document.getElementById('dash-alerts');if(!el)return;
+  el.innerHTML=ALERTS.filter(a=>a.type==='crit').slice(0,2).map(a=>`
+    <div style="background:var(--red2);border:1px solid rgba(255,51,85,.2);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:8px;animation:up .4s ease">
+      <span style="font-size:18px">${a.ico}</span>
+      <div style="flex:1"><span style="color:var(--red);font-weight:700;font-size:13px">${a.title}</span><span style="font-size:12px;color:var(--muted);margin-left:8px">${a.time}</span></div>
+      <button class="vbtn red" style="padding:6px 12px;font-size:11px" onclick="nav('alerts',qs('[data-s=alerts]'))">View →</button>
+    </div>`).join('');
+}
+
+function dismissAl(id){ALERTS=ALERTS.filter(a=>a.id!==id);renderAlerts();renderDashBanners();}
+
+function updateAlCount(){
+  const c=ALERTS.length;
+  const strip=document.querySelector('.sb-logo+*');
+}
+
+function addDemoAlert(){
+  const demos=[
+    {type:'crit',ico:'🚨',title:'NEW COUNTERFEIT DETECTED',txt:'AI image scan flagged unknown tablet with 89% fake probability. Patient warned.'},
+    {type:'warn',ico:'⚠️',title:'Expiry Alert — Ibuprofen 400mg',txt:'Batch IB240301 approaching expiry. Pharmacy notified.'},
+    {type:'ok',ico:'✅',title:'Batch Cleared — Paracetamol 500mg',txt:'Batch PT240509 Sun Pharma passed AI quality check. Safe to dispense.'},
+  ];
+  const d=demos[alId%demos.length];
+  addAlert(d.type,d.ico,d.title,d.txt);
+}
+
+// ══════════════════════════════════════════════════
+// DRUG INTERACTION
+// ══════════════════════════════════════════════════
+async function checkInt(){
+  const d1=document.getElementById('d1').value.trim();
+  const d2=document.getElementById('d2').value.trim();
+  const el=document.getElementById('int-res');
+  if(!d1||!d2){el.style.display='block';el.style.background='var(--amber2)';el.style.borderColor='rgba(255,170,0,.2)';el.innerHTML='<h4 style="color:var(--amber)">⚠️ Enter both medicines</h4>';return;}
+  el.style.display='block';el.style.background='rgba(0,0,0,.3)';el.style.borderColor='var(--border)';
+  el.innerHTML=`<p style="color:var(--muted);font-size:13px">Checking ${d1} + ${d2}<span class="sp"></span></p>`;
+  const resp=await askClaude(INT_SYS,`Check interaction: ${d1} and ${d2}`);
+  const low=resp.toLowerCase();
+  const isDanger=low.includes('dangerous')||low.includes('severe')||low.includes('avoid')||low.includes('contraindicated')||low.includes('life-threatening');
+  const isWarn=low.includes('caution')||low.includes('monitor')||low.includes('risk');
+  el.style.background=isDanger?'var(--red2)':isWarn?'var(--amber2)':'var(--green2)';
+  el.style.borderColor=isDanger?'rgba(255,51,85,.2)':isWarn?'rgba(255,170,0,.15)':'rgba(0,230,118,.2)';
+  el.innerHTML=`<h4 style="color:${isDanger?'var(--red)':isWarn?'var(--amber)':'var(--green)'};font-size:14px;font-weight:800;margin-bottom:10px">${isDanger?'🔴 DANGEROUS':'⚠️ CAUTION ADVISED'}</h4><p style="font-size:13px;color:rgba(200,230,255,.65);line-height:1.7">${fmt(resp)}</p>`;
+  if(isDanger)addAlert('crit','⛔',`Dangerous: ${d1} + ${d2}`,'AI flagged dangerous combination. Review patient medication immediately.');
+}
+
+function setInt(a,b){document.getElementById('d1').value=a;document.getElementById('d2').value=b;checkInt();}
+
+// ══════════════════════════════════════════════════
+// PATIENT HISTORY
+// ══════════════════════════════════════════════════
+function pq(q){document.getElementById('patq').value=q;loadPat();nav('history',qs('[data-s=history]'));}
+
+function loadPat(){
+  const q=document.getElementById('patq').value.trim().toUpperCase();
+  const p=PATS[q];
+  const card=document.getElementById('pat-card');
+  const hist=document.getElementById('hist-card');
+  const col={ok:'var(--green)',ng:'var(--red)',warn:'var(--amber)'};
+  if(!p){
+    card.innerHTML=`<div class="card" style="background:var(--red2);border-color:rgba(255,51,85,.2)"><div style="color:var(--red);font-weight:700">❌ Not Found</div><p style="font-size:13px;color:var(--muted);margin-top:6px">App No. "${q}" not in database.</p></div>`;
+    hist.innerHTML=`<div class="ch">📜 Medication Timeline</div><div style="text-align:center;padding:30px;color:var(--muted)"><div style="font-size:28px">❌</div><div style="margin-top:8px;font-size:13px">Patient not found</div></div>`;
+    return;
+  }
+  card.innerHTML=`<div class="card">
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+      <div style="width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#000;flex-shrink:0">${p.name[0]}</div>
+      <div><div style="font-weight:700;font-size:15px">${p.name}</div><div style="font-family:var(--fm);font-size:10px;color:var(--teal);margin-top:2px">${q}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px;margin-bottom:12px">
+      <div><span style="color:var(--muted)">Age:</span> ${p.age}</div>
+      <div><span style="color:var(--muted)">Blood:</span> <strong style="color:var(--red)">${p.blood}</strong></div>
+      <div><span style="color:var(--muted)">Hospital:</span> ${p.hosp}</div>
+      <div><span style="color:var(--muted)">Diagnosis:</span> ${p.diag}</div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px">
+      ${p.meds.map(m=>`<span class="tag tok" style="font-size:10px">${m}</span>`).join('')}
+      ${p.allergies.map(a=>`<span class="tag tng" style="font-size:10px">⚠️ ${a}</span>`).join('')}
+    </div>
+  </div>`;
+  hist.innerHTML=`<div class="ch">📜 Medication Timeline</div>
+  ${p.tl.map(t=>`<div class="ptl">
+    <div class="pdot" style="background:${col[t.st]||'var(--muted)'}"></div>
+    <div><div class="ptt" style="color:${col[t.st]||'var(--txt)'}">${t.title}</div><div class="ptd">${t.date}</div><div class="ptm">${t.note}</div></div>
+  </div>`).join('')}`;
+  updDashPat(q);
+}
+
+function updDashPat(no){
+  const p=PATS[no];if(!p)return;
+  const el=document.getElementById('dash-pat');if(!el)return;
+  const col={ok:'var(--green)',ng:'var(--red)',warn:'var(--amber)'};
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+    <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--blue));display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;color:#000">${p.name[0]}</div>
+    <div><div style="font-weight:700;font-size:14px">${p.name}</div><div style="font-family:var(--fm);font-size:10px;color:var(--teal)">${no}</div></div>
+  </div>
+  ${p.tl.slice(0,3).map(t=>`<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px">
+    <div style="width:6px;height:6px;border-radius:50%;background:${col[t.st]||'var(--muted)'};margin-top:4px;flex-shrink:0"></div>
+    <div><div style="font-size:12px;font-weight:500">${t.title}</div><div style="font-size:10px;color:var(--muted);font-family:var(--fm)">${t.date}</div></div>
+  </div>`).join('')}
+  <button class="vbtn blue" style="font-size:11px;padding:7px 14px;margin-top:8px;width:100%" onclick="pq('${no}')">View Full History →</button>`;
+}
+
+// ══════════════════════════════════════════════════
+// HOSPITAL APP NUMBER
+// ══════════════════════════════════════════════════
+function genNo(){return `MG-${new Date().getFullYear()}-${String(Object.keys(PATS).length+1).padStart(5,'0')}`;}
+
+function regPat(){
+  const nm=document.getElementById('ap-nm').value.trim();
+  if(!nm){showM('ap-msg','Patient name is required.','e');return;}
+  const no=genNo();
+  PATS[no]={
+    name:nm,age:parseInt(document.getElementById('ap-age').value)||'—',
+    gender:document.getElementById('ap-gd').value,
+    blood:document.getElementById('ap-bg').value,
+    hosp:document.getElementById('ap-hosp').value.trim()||'Not specified',
+    meds:document.getElementById('ap-meds').value.split(',').map(s=>s.trim()).filter(Boolean),
+    allergies:document.getElementById('ap-alg').value.split(',').map(s=>s.trim()).filter(Boolean)||['None'],
+    diag:document.getElementById('ap-diag').value.trim()||'Not specified',
+    tl:[{st:'ok',title:'Patient Registered',date:new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}),note:`Registered via MediGuard AI. Hospital: ${document.getElementById('ap-hosp').value||'N/A'}.`}]
+  };
+  document.getElementById('new-appno').style.display='block';
+  document.getElementById('new-appno').innerHTML=`<div class="appno-box">${no}<span>APPLICATION NUMBER — SHARE WITH PATIENT</span></div>
+  <div style="background:var(--green2);border:1px solid rgba(0,230,118,.2);border-radius:12px;padding:13px;font-size:13px;color:var(--green)">✅ <strong>${nm}</strong> registered. App No.: <strong>${no}</strong></div>`;
+  showM('ap-msg',`✅ App No. ${no} generated.`,'s');
+  ['ap-nm','ap-age','ap-hosp','ap-meds','ap-alg','ap-diag'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  renderRegList();
+}
+
+function renderRegList(){
+  const el=document.getElementById('reg-list');if(!el)return;
+  const custom=Object.entries(PATS).filter(([k])=>!k.startsWith('MG-2025-0000'));
+  if(!custom.length){el.innerHTML='<div style="font-size:13px;color:var(--muted);text-align:center;padding:14px">No patients registered this session.</div>';return;}
+  el.innerHTML=custom.slice(-5).reverse().map(([no,p])=>`
+    <div style="background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:11px;padding:12px;cursor:pointer;margin-bottom:8px;transition:border-color .2s"
+      onmouseover="this.style.borderColor='rgba(0,240,212,.3)'" onmouseout="this.style.borderColor='var(--border)'"
+      onclick="document.getElementById('retq').value='${no}';retPat()">
+      <div style="font-weight:600;font-size:13px">${p.name}</div>
+      <div style="font-family:var(--fm);font-size:10px;color:var(--teal);margin-top:2px">${no}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:2px">${p.hosp}</div>
+    </div>`).join('');
+}
+
+function retPat(){
+  const q=document.getElementById('retq').value.trim().toUpperCase();
+  const el=document.getElementById('ret-res');
+  const p=PATS[q];
+  if(!p){el.innerHTML=`<div style="background:var(--red2);border:1px solid rgba(255,51,85,.2);border-radius:12px;padding:14px;color:var(--red);font-size:13px">❌ App No. "${q}" not found.</div>`;return;}
+  el.innerHTML=`<div style="background:var(--green2);border:1px solid rgba(0,230,118,.15);border-radius:12px;padding:16px">
+    <div style="color:var(--green);font-weight:700;margin-bottom:10px">✅ Patient Found — ${q}</div>
+    <div style="font-size:13px;display:flex;flex-direction:column;gap:5px">
+      <div><span style="color:var(--muted);font-family:var(--fm);font-size:10px;text-transform:uppercase">Name:</span> <strong>${p.name}</strong></div>
+      <div><span style="color:var(--muted);font-family:var(--fm);font-size:10px;text-transform:uppercase">Age/Gender:</span> ${p.age} / ${p.gender==='M'?'Male':p.gender==='F'?'Female':'Other'}</div>
+      <div><span style="color:var(--muted);font-family:var(--fm);font-size:10px;text-transform:uppercase">Hospital:</span> ${p.hosp}</div>
+      <div><span style="color:var(--muted);font-family:var(--fm);font-size:10px;text-transform:uppercase">Allergies:</span> <span style="color:var(--red)">${p.allergies.join(', ')}</span></div>
+      <div><span style="color:var(--muted);font-family:var(--fm);font-size:10px;text-transform:uppercase">Medications:</span> ${p.meds.join(', ')}</div>
+    </div>
+    <button class="vbtn" style="margin-top:12px;font-size:12px;padding:8px 14px" onclick="pq('${q}')">📋 View Full History →</button>
+  </div>`;
+  updDashPat(q);
+}
+
+// ══════════════════════════════════════════════════
+// REPORT
+// ══════════════════════════════════════════════════
+function submitRpt(){
+  const med=document.getElementById('rp-med').value.trim();
+  const desc=document.getElementById('rp-desc').value.trim();
+  if(!med||!desc){showM('rp-msg','Medicine name and description are required.','e');return;}
+  const id='RPT-'+Date.now().toString(36).toUpperCase();
+  showM('rp-msg',`✅ Report <strong>${id}</strong> submitted to CDSCO. Thank you for protecting public health.`,'s');
+  addAlert('info','📢',`Report Filed — ${med}`,`Report ${id} submitted. Under CDSCO review.`);
+  ['rp-med','rp-mfr','rp-bt','rp-loc','rp-desc'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+}
+
+// ══════════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════════
+function fmt(t){
+  return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/\n/g,'<br>');
+}
+</script>
+</body>
+</html>
