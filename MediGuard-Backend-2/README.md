@@ -1,5 +1,5 @@
 # 🛡️ MediGuard AI — Submission Ready
-## Team VOID · AI4India Hackathon
+## Team CODE CREW · WitchHunt Hackathon
 
 ### INSTANT START (No backend needed)
 1. Open `frontend/index.html` in browser
@@ -37,4 +37,4 @@ uvicorn main:app --reload
 - MG-2025-00002 → Rahul Menon
 - MG-2025-00003 → Deepak Iyer
 
-*ShareKnowledge & BuildTogether 🚀*
+*Conterfeit Ends Here*
